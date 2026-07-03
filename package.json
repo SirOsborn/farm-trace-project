@@ -1,0 +1,15 @@
+{
+  "name": "farm-trace-project",
+  "version": "1.0.0",
+  "description": "Digital traceability for a mixed crop & livestock farm (vegetables, banana, pig, goose, chicken), organized by block.",
+  "scripts": {
+    "compile": "hardhat compile",
+    "demo": "hardhat run scripts/deploy_and_demo.js",
+    "prototype": "hardhat run scripts/prototype_server.js",
+    "test": "hardhat test"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "hardhat": "^2.28.6"
+  }
+}
