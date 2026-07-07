@@ -3,8 +3,8 @@ pragma solidity ^0.8.20;
 
 /// @title FarmTrace
 /// @notice Digitalizes one farm's daily walk-around notes into an on-chain,
-///         tamper-proof history — organized by "Block" (a plot or pen),
-///         covering crops (vegetables, banana) and livestock (pig, goose, chicken).
+///         tamper-proof history — organized by "Block" (a plot),
+///         covering crops (vegetables, fruits).
 /// @dev Designed for a SINGLE farm deployment. The deployer becomes the
 ///      farm admin (`owner`). Admin registers workers; workers log daily
 ///      observations, harvest/collection events, and market dispatches against
@@ -22,11 +22,11 @@ contract FarmTrace {
     uint256 public harvestCount;   // total harvest/collection events ever written
     uint256 public transferCount;   // total farm-to-market transfer events ever written
 
-    enum BlockType { Vegetable, Banana, Pig, Goose, Chicken, Other }
+    enum BlockType { Vegetable, Fruit, Other }
 
     struct Block_ {
         uint256 id;
-        string  name;        // e.g. "Block A - Tomato Plot", "Pig Pen 2"
+        string  name;        // e.g. "Block A - Tomato Plot", "Apple Orchard"
         BlockType blockType;
         bool    active;       // can be retired without deleting history
         uint256 createdAt;
@@ -48,8 +48,8 @@ contract FarmTrace {
         uint256 blockId;
         address worker;
         uint256 timestamp;
-        uint256 quantity;     // e.g. kg of tomatoes, count of eggs, head of chicken
-        string  unit;         // "kg", "bunches", "eggs", "heads"
+        uint256 quantity;     // e.g. kg of tomatoes, bunches of bananas
+        string  unit;         // "kg", "bunches", "boxes"
         string  qualityGrade; // e.g. "A", "B", "Reject"
     }
 
@@ -137,7 +137,7 @@ contract FarmTrace {
         emit WorkerRemoved(_worker);
     }
 
-    /// @notice Create a new block — a vegetable plot, the banana grove, the pig pen, etc.
+    /// @notice Create a new block — a vegetable plot, the fruit orchard, etc.
     function createBlock(string memory _name, BlockType _blockType) external onlyOwner returns (uint256) {
         require(bytes(_name).length > 0, "FarmTrace: name required");
         blockCount += 1;
@@ -202,7 +202,7 @@ contract FarmTrace {
     // CORE: HARVEST / COLLECTION RECORDS
     // ---------------------------------------------------------------------
 
-    /// @notice Record a harvest (vegetables/banana) or collection (eggs) or output (livestock).
+    /// @notice Record a harvest (vegetables/fruits).
     function recordHarvest(
         uint256 _blockId,
         uint256 _quantity,

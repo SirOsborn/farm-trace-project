@@ -7,7 +7,7 @@ const hre = require("hardhat");
 const PORT = 3000;
 const ROOT = path.resolve(__dirname, "..");
 const WEB_DIR = path.join(ROOT, "web");
-const BLOCK_TYPES = ["Vegetable", "Banana", "Pig", "Goose", "Chicken", "Other"];
+const BLOCK_TYPES = ["Vegetable", "Fruit", "Other"];
 
 let admin;
 let contract;
@@ -57,17 +57,24 @@ function toNumber(value) {
 
 async function serializeBlock(id) {
   const block = await contract.getBlock(id);
+  const filter = contract.filters.BlockCreated(id);
+  const events = await contract.queryFilter(filter);
+  const txHash = events.length > 0 ? events[0].transactionHash : null;
   return {
     id: toNumber(block.id),
     name: block.name,
     blockType: toNumber(block.blockType),
     active: block.active,
     createdAt: toNumber(block.createdAt),
+    txHash,
   };
 }
 
 async function serializeLog(id) {
   const log = await contract.getDailyLog(id);
+  const filter = contract.filters.DailyLogAdded(id);
+  const events = await contract.queryFilter(filter);
+  const txHash = events.length > 0 ? events[0].transactionHash : null;
   return {
     id: toNumber(log.id),
     blockId: toNumber(log.blockId),
@@ -75,11 +82,15 @@ async function serializeLog(id) {
     timestamp: toNumber(log.timestamp),
     qualityScore: toNumber(log.qualityScore),
     note: log.note,
+    txHash,
   };
 }
 
 async function serializeHarvest(id) {
   const harvest = await contract.getHarvestRecord(id);
+  const filter = contract.filters.HarvestRecorded(id);
+  const events = await contract.queryFilter(filter);
+  const txHash = events.length > 0 ? events[0].transactionHash : null;
   return {
     id: toNumber(harvest.id),
     blockId: toNumber(harvest.blockId),
@@ -88,11 +99,15 @@ async function serializeHarvest(id) {
     quantity: toNumber(harvest.quantity),
     unit: harvest.unit,
     qualityGrade: harvest.qualityGrade,
+    txHash,
   };
 }
 
 async function serializeTransfer(id) {
   const transfer = await contract.getMarketTransfer(id);
+  const filter = contract.filters.MarketTransferRecorded(id);
+  const events = await contract.queryFilter(filter);
+  const txHash = events.length > 0 ? events[0].transactionHash : null;
   return {
     id: toNumber(transfer.id),
     blockId: toNumber(transfer.blockId),
@@ -102,6 +117,7 @@ async function serializeTransfer(id) {
     unit: transfer.unit,
     destination: transfer.destination,
     note: transfer.note,
+    txHash,
   };
 }
 
@@ -188,10 +204,8 @@ async function seedContract() {
 
   const blocks = [
     ["Block A - Tomato and Leafy Greens", 0],
-    ["Banana Grove", 1],
-    ["Pig Pen 1", 2],
-    ["Goose Pen", 3],
-    ["Chicken Coop", 4],
+    ["Apple Orchard", 1],
+    ["Strawberry Field", 1],
   ];
 
   for (const [name, blockType] of blocks) {
@@ -202,13 +216,13 @@ async function seedContract() {
   const worker2 = workers[1].signer;
 
   await (await contract.connect(worker1).addDailyLog(1, 4, "Tomatoes look healthy, slight yellowing on edge plants.")).wait();
-  await (await contract.connect(worker1).addDailyLog(2, 5, "Banana grove in good condition, no pest signs.")).wait();
-  await (await contract.connect(worker2).addDailyLog(3, 3, "Pigs less active than yesterday, feed and water checked.")).wait();
+  await (await contract.connect(worker1).addDailyLog(2, 5, "Apple trees in good condition, no pest signs.")).wait();
+  await (await contract.connect(worker2).addDailyLog(3, 4, "Strawberries are ripening fast.")).wait();
   await (await contract.connect(worker1).recordHarvest(1, 25, "kg", "A")).wait();
-  await (await contract.connect(worker1).recordHarvest(2, 10, "bunches", "A")).wait();
-  await (await contract.connect(worker2).recordHarvest(5, 18, "eggs", "A")).wait();
+  await (await contract.connect(worker1).recordHarvest(2, 50, "boxes", "A")).wait();
+  await (await contract.connect(worker2).recordHarvest(3, 100, "punnets", "A")).wait();
   await (await contract.connect(worker1).recordMarketTransfer(1, 25, "kg", "Central Market", "Packed and dispatched to market")).wait();
-  await (await contract.connect(worker1).recordMarketTransfer(2, 10, "bunches", "Central Market", "Loaded onto morning truck")).wait();
+  await (await contract.connect(worker1).recordMarketTransfer(2, 50, "boxes", "Central Market", "Loaded onto morning truck")).wait();
 }
 
 async function handleApi(req, res, url) {
@@ -277,6 +291,15 @@ async function handleApi(req, res, url) {
       body.note || ""
     )).wait();
     return json(res, 200, { ok: true });
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/abi") {
+    const abiPath = path.join(ROOT, "artifacts", "contracts", "FarmTrace.sol", "FarmTrace.json");
+    if (fs.existsSync(abiPath)) {
+      const artifact = JSON.parse(fs.readFileSync(abiPath, "utf8"));
+      return json(res, 200, artifact.abi);
+    }
+    return json(res, 404, { error: "ABI not found" });
   }
 
   return false;

@@ -3,142 +3,125 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>FarmTrace Prototype</title>
+<title>FarmTrace</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.11.1/ethers.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#f3efe4;
-    --panel:#fffaf1;
-    --panel-2:#f8f2e7;
-    --ink:#263226;
-    --muted:#6f6a5f;
-    --line:#ddd2bf;
-    --green:#5f7f51;
-    --green-dark:#43603a;
-    --gold:#a87935;
-    --red:#a54b3f;
-    --shadow:0 12px 30px rgba(33, 42, 24, 0.08);
+    --bg:#f8f9fa;
+    --panel:#ffffff;
+    --panel-2:#f1f3f5;
+    --ink:#212529;
+    --muted:#868e96;
+    --line:#dee2e6;
+    --green:#40c057;
+    --green-dark:#2b8a3e;
+    --blue:#339af0;
+    --blue-dark:#1864ab;
+    --gold:#f59f00;
+    --red:#fa5252;
+    --shadow:0 8px 30px rgba(0, 0, 0, 0.05);
   }
   *{box-sizing:border-box;}
-  html,body{margin:0; min-height:100%; background:
-    radial-gradient(circle at top left, rgba(95,127,81,.14), transparent 28%),
-    radial-gradient(circle at top right, rgba(168,121,53,.10), transparent 30%),
-    var(--bg);
-    color:var(--ink);
-    font:15px/1.5 Arial, Helvetica, sans-serif;
-  }
-  h1,h2,h3{margin:0; line-height:1.1;}
-  .page{max-width:1260px; margin:0 auto; padding:20px;}
+  html,body{margin:0; min-height:100%; background:var(--bg); color:var(--ink); font:15px/1.6 'Inter', sans-serif;}
+  h1,h2,h3{margin:0; line-height:1.2; font-weight:700; letter-spacing:-0.02em;}
+  .page{max-width:1200px; margin:0 auto; padding:30px 20px;}
   .topbar{
     display:flex; justify-content:space-between; align-items:center; gap:16px;
-    padding:18px 20px; border:1px solid var(--line); border-radius:20px;
-    background:rgba(255,250,241,.82); backdrop-filter:blur(10px); box-shadow:var(--shadow);
+    padding:16px 24px; border:1px solid var(--line); border-radius:16px;
+    background:rgba(255,255,255,0.9); backdrop-filter:blur(10px); box-shadow:var(--shadow);
   }
-  .brand small{display:block; color:var(--muted); margin-top:6px; letter-spacing:.08em; text-transform:uppercase; font-size:11px;}
-  .meta{display:flex; flex-wrap:wrap; gap:10px; justify-content:flex-end; align-items:center;}
+  .brand h1{font-size:24px; color:var(--green-dark);}
+  .meta{display:flex; flex-wrap:wrap; gap:12px; align-items:center;}
   .pill{
-    border:1px solid var(--line); background:var(--panel); border-radius:999px;
-    padding:8px 12px; font-size:12px; color:var(--muted);
+    border:1px solid var(--line); background:var(--panel-2); border-radius:999px;
+    padding:6px 14px; font-size:12px; color:var(--muted); font-weight:600;
   }
   .pill strong{color:var(--ink);}
-  .layout{display:grid; grid-template-columns:260px 1fr; gap:18px; margin-top:18px;}
+  .layout{display:grid; grid-template-columns:240px 1fr; gap:24px; margin-top:24px;}
   .sidebar, .content{min-width:0;}
   .sidebar{
-    border:1px solid var(--line); border-radius:20px; background:rgba(255,250,241,.82);
-    box-shadow:var(--shadow); padding:14px; position:sticky; top:18px; height:fit-content;
+    border:1px solid var(--line); border-radius:16px; background:var(--panel);
+    box-shadow:var(--shadow); padding:16px; position:sticky; top:24px; height:fit-content;
   }
   .tab{
-    width:100%; border:0; background:transparent; color:var(--ink);
-    text-align:left; padding:14px 14px; margin-bottom:8px; border-radius:14px;
-    font-weight:700; cursor:pointer;
+    width:100%; border:0; background:transparent; color:var(--muted);
+    text-align:left; padding:12px 16px; margin-bottom:8px; border-radius:10px;
+    font-weight:600; cursor:pointer; font-family:'Inter', sans-serif; font-size:14px;
+    transition:all 0.2s;
   }
-  .tab.active{background:linear-gradient(135deg, rgba(95,127,81,.18), rgba(168,121,53,.14));}
-  .sidebar .note{
-    margin-top:14px; padding:14px; border-radius:14px; background:var(--panel-2);
-    border:1px solid var(--line); color:var(--muted); font-size:13px;
-  }
+  .tab:hover{color:var(--ink); background:var(--panel-2);}
+  .tab.active{background:var(--green-dark); color:#fff;}
   .field-map{
-    display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr));
-    gap:12px; margin-bottom:18px;
+    display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr));
+    gap:16px; margin-bottom:24px;
   }
   .tile{
-    border:1px solid var(--line); border-radius:18px; background:rgba(255,250,241,.9);
-    box-shadow:var(--shadow); padding:14px; cursor:pointer; transition:transform .15s ease;
+    border:1px solid var(--line); border-radius:14px; background:var(--panel);
+    box-shadow:var(--shadow); padding:16px; cursor:pointer; transition:all .2s ease;
   }
-  .tile:hover{transform:translateY(-2px);}
-  .tile .id{font-size:11px; color:var(--muted); letter-spacing:.08em;}
-  .tile .name{margin:6px 0 8px; font-weight:700;}
-  .tile .status{font-size:12px; color:var(--muted);}
-  .panel{display:none;}
+  .tile:hover{transform:translateY(-3px); box-shadow:0 12px 40px rgba(0,0,0,0.08); border-color:var(--green);}
+  .tile .id{font-size:11px; color:var(--muted); letter-spacing:.1em; text-transform:uppercase; font-weight:700;}
+  .tile .name{margin:8px 0; font-weight:600; font-size:16px;}
+  .tile .status{font-size:13px; color:var(--green-dark); font-weight:600;}
+  .panel{display:none; animation:fadeIn 0.3s ease;}
+  @keyframes fadeIn { from{opacity:0; transform:translateY(5px);} to{opacity:1; transform:translateY(0);} }
   .panel.active{display:block;}
   .card{
-    border:1px solid var(--line); border-radius:20px; background:rgba(255,250,241,.9);
-    box-shadow:var(--shadow); padding:20px; margin-bottom:16px;
+    border:1px solid var(--line); border-radius:16px; background:var(--panel);
+    box-shadow:var(--shadow); padding:24px; margin-bottom:20px;
   }
-  .card h2{font-size:20px; margin-bottom:10px;}
-  .subtle{color:var(--muted); font-size:13px;}
-  label{display:block; margin:12px 0 6px; font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.06em;}
+  .card h2{font-size:18px; margin-bottom:6px;}
+  .subtle{color:var(--muted); font-size:13px; margin-bottom:16px;}
+  label{display:block; margin:14px 0 6px; font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.05em;}
   input, select, textarea{
-    width:100%; border:1px solid var(--line); border-radius:12px; background:#fff;
-    padding:11px 12px; font:14px Arial, Helvetica, sans-serif; color:var(--ink);
+    width:100%; border:1px solid var(--line); border-radius:10px; background:var(--bg);
+    padding:10px 14px; font:14px 'Inter', sans-serif; color:var(--ink); outline:none;
+    transition:border-color 0.2s;
   }
-  textarea{min-height:96px; resize:vertical;}
-  .row{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px;}
+  input:focus, select:focus{border-color:var(--green);}
+  .row{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:16px;}
   .row.two{grid-template-columns:repeat(2, minmax(0, 1fr));}
-  .actions{display:flex; flex-wrap:wrap; gap:10px; margin-top:14px;}
+  .actions{display:flex; gap:12px; margin-top:20px;}
   button{
-    border:0; border-radius:12px; background:var(--green); color:#fff; font-weight:700;
-    padding:11px 14px; cursor:pointer;
+    border:0; border-radius:10px; background:var(--green); color:#fff; font-weight:600;
+    padding:10px 18px; cursor:pointer; font-family:'Inter', sans-serif; font-size:14px;
+    transition:background 0.2s, transform 0.1s;
   }
   button:hover{background:var(--green-dark);}
-  button.secondary{background:transparent; color:var(--ink); border:1px solid var(--line);}
-  button.secondary:hover{background:var(--panel-2);}
-  button.gold{background:var(--gold);}
-  button.gold:hover{background:#8f6429;}
-  .message{margin-top:12px; padding:10px 12px; border-radius:12px; font-size:13px; display:none;}
-  .message.ok{display:block; background:#e8f1e5; color:#30512b;}
-  .message.err{display:block; background:#f6e4e1; color:#8e3429;}
-  .toolbar{display:flex; justify-content:space-between; gap:10px; align-items:center; margin-bottom:12px;}
-  .worker-list{display:grid; gap:10px; margin-top:10px;}
-  .worker-item{
-    border:1px solid var(--line); border-radius:14px; background:var(--panel-2);
-    padding:12px;
-  }
-  .worker-item strong{display:block; margin-bottom:4px;}
-  .timeline{
-    position:relative; padding-left:18px; border-left:2px solid var(--line); margin-top:16px;
-  }
-  .event{
-    position:relative; padding:0 0 18px 0;
-  }
+  button:active{transform:scale(0.98);}
+  button.secondary{background:var(--panel-2); color:var(--ink);}
+  button.secondary:hover{background:#e9ecef;}
+  button.blue{background:var(--blue);}
+  button.blue:hover{background:var(--blue-dark);}
+  .message{margin-top:16px; padding:12px; border-radius:10px; font-size:13px; display:none; font-weight:600;}
+  .message.ok{display:block; background:#ebfbee; color:#2b8a3e; border:1px solid #b2f2bb;}
+  .message.err{display:block; background:#fff5f5; color:#e03131; border:1px solid #ffc9c9;}
+  .toolbar{display:flex; justify-content:space-between; gap:12px; align-items:flex-start; margin-bottom:16px;}
+  .timeline{position:relative; padding-left:24px; border-left:2px solid var(--line); margin-top:24px;}
+  .event{position:relative; padding:0 0 24px 0;}
   .event::before{
-    content:""; position:absolute; left:-23px; top:5px; width:9px; height:9px;
-    border-radius:999px; background:var(--green); border:2px solid var(--bg);
+    content:""; position:absolute; left:-31px; top:4px; width:12px; height:12px;
+    border-radius:50%; background:var(--green); border:2px solid #fff; box-shadow:0 0 0 1px var(--line);
   }
-  .event .when{font-size:12px; color:var(--muted);}
-  .event .what{margin-top:3px;}
+  .event .when{font-size:12px; color:var(--muted); font-weight:600;}
+  .event .what{margin-top:6px; font-weight:600; font-size:15px;}
   .badge{
-    display:inline-block; margin-left:6px; font-size:11px; padding:2px 8px; border-radius:999px;
-    background:var(--ink); color:#fff;
+    display:inline-block; margin-left:8px; font-size:11px; padding:3px 10px; border-radius:999px;
+    background:var(--panel-2); color:var(--ink); font-weight:600; border:1px solid var(--line);
   }
-  .empty{padding:18px 0; color:var(--muted); text-align:center;}
-  .block-head{
-    display:flex; justify-content:space-between; gap:12px; align-items:flex-start;
-    border-bottom:1px solid var(--line); padding-bottom:12px; margin-bottom:14px;
-  }
-  .block-id{
-    border-radius:999px; background:var(--ink); color:#fff; padding:5px 10px;
-    font-size:12px; white-space:nowrap;
-  }
-  .preview-grid{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; margin-top:10px;}
-  .stat{background:var(--panel-2); border:1px solid var(--line); border-radius:16px; padding:14px;}
-  .stat .num{font-size:28px; font-weight:800; margin-top:6px;}
-  .mono{font-family:"Courier New", monospace;}
+  .empty{padding:24px 0; color:var(--muted); text-align:center; font-weight:600;}
+  .block-head{display:flex; justify-content:space-between; align-items:flex-start; border-bottom:1px solid var(--line); padding-bottom:16px; margin-bottom:20px;}
+  .block-id{border-radius:999px; background:var(--ink); color:#fff; padding:6px 14px; font-size:12px; font-weight:700;}
+  .preview-grid{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:16px;}
+  .stat{background:var(--panel-2); border-radius:14px; padding:20px; text-align:center;}
+  .stat .num{font-size:32px; font-weight:800; color:var(--green-dark); margin-top:8px;}
+  .mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;}
   @media (max-width: 900px){
     .layout{grid-template-columns:1fr;}
     .sidebar{position:static;}
     .row,.row.two,.preview-grid{grid-template-columns:1fr;}
     .topbar{flex-direction:column; align-items:flex-start;}
-    .meta{justify-content:flex-start;}
   }
 </style>
 </head>
@@ -147,11 +130,10 @@
   <div class="topbar">
     <div class="brand">
       <h1 id="farmName">FarmTrace</h1>
-      <small>First prototype</small>
     </div>
     <div class="meta">
-      <div class="pill">Contract: <strong id="contractAddress">loading</strong></div>
-      <div class="pill">Admin: <strong id="adminAddress">loading</strong></div>
+      <div class="pill">Contract: <strong id="contractAddress" class="mono">loading</strong></div>
+      <button class="blue" id="connectWalletBtn">Connect Wallet</button>
       <button class="secondary" id="refreshBtn">Refresh</button>
     </div>
   </div>
@@ -161,9 +143,6 @@
       <button class="tab active" data-tab="log">Daily Log</button>
       <button class="tab" data-tab="manage">Manage Farm</button>
       <button class="tab" data-tab="trace">Trace Origin</button>
-      <div class="note">
-        Woman cheat So true in shit sun sun Would you lie I will shout It's over ya Bum you are Now woman itchy loud loud itchy ya
-      </div>
     </aside>
 
     <main class="content">
@@ -174,33 +153,21 @@
           <div class="toolbar">
             <div>
               <h2>Daily quality log</h2>
-              <div class="subtle">Record the worker walk-around note for a block.</div>
-            </div>
-            <div class="pill">Demo worker: <strong id="activeWorkerLabel">loading</strong></div>
-          </div>
-
-          <div class="row two">
-            <div>
-              <label>Worker role</label>
-              <select id="logWorkerSelect"></select>
-            </div>
-            <div>
-              <label>Block</label>
-              <select id="logBlockSelect"></select>
+              <div class="subtle">Record a field observation for a specific block.</div>
             </div>
           </div>
-
+          <label>Block</label>
+          <select id="logBlockSelect"></select>
           <div class="row two">
             <div>
-              <label>Quality score</label>
+              <label>Quality score (1-5)</label>
               <input type="number" id="logScore" min="1" max="5" value="4" />
             </div>
             <div>
               <label>Note</label>
-              <input type="text" id="logNote" placeholder="Example: slight yellowing near the edge" />
+              <input type="text" id="logNote" placeholder="e.g. Needs watering" />
             </div>
           </div>
-
           <div class="actions">
             <button id="submitLogBtn">Save log entry</button>
           </div>
@@ -208,20 +175,10 @@
         </div>
 
         <div class="card">
-          <h2>Harvest, collect, or ship</h2>
-          <div class="subtle">Use the same trace flow for crop harvests, egg collection, or a truck going to market.</div>
-
-          <div class="row two">
-            <div>
-              <label>Worker role</label>
-              <select id="harvestWorkerSelect"></select>
-            </div>
-            <div>
-              <label>Block</label>
-              <select id="harvestBlockSelect"></select>
-            </div>
-          </div>
-
+          <h2>Harvest crop</h2>
+          <div class="subtle">Record a fresh harvest of fruits or vegetables.</div>
+          <label>Block</label>
+          <select id="harvestBlockSelect"></select>
           <div class="row">
             <div>
               <label>Quantity</label>
@@ -229,14 +186,13 @@
             </div>
             <div>
               <label>Unit</label>
-              <input type="text" id="harvestUnit" placeholder="kg / bunches / eggs / heads" />
+              <input type="text" id="harvestUnit" placeholder="kg, boxes, bunches" />
             </div>
             <div>
               <label>Grade</label>
-              <input type="text" id="harvestGrade" placeholder="A / B / Reject" />
+              <input type="text" id="harvestGrade" placeholder="A, B, Reject" />
             </div>
           </div>
-
           <div class="actions">
             <button id="submitHarvestBtn">Save harvest</button>
           </div>
@@ -245,19 +201,9 @@
 
         <div class="card">
           <h2>Market transfer</h2>
-          <div class="subtle">Record the last step from the farm to a market or buyer.</div>
-
-          <div class="row two">
-            <div>
-              <label>Worker role</label>
-              <select id="transferWorkerSelect"></select>
-            </div>
-            <div>
-              <label>Block</label>
-              <select id="transferBlockSelect"></select>
-            </div>
-          </div>
-
+          <div class="subtle">Record the transfer to a market or buyer.</div>
+          <label>Block</label>
+          <select id="transferBlockSelect"></select>
           <div class="row two">
             <div>
               <label>Quantity</label>
@@ -265,16 +211,13 @@
             </div>
             <div>
               <label>Unit</label>
-              <input type="text" id="transferUnit" placeholder="kg / bunches / eggs / heads" />
+              <input type="text" id="transferUnit" placeholder="kg, boxes" />
             </div>
           </div>
-
           <label>Destination</label>
-          <input type="text" id="transferDestination" placeholder="Central Market" />
-
+          <input type="text" id="transferDestination" placeholder="Local Farmer's Market" />
           <label>Note</label>
-          <input type="text" id="transferNote" placeholder="Packed and shipped at 8:15 AM" />
-
+          <input type="text" id="transferNote" placeholder="Packed and dispatched" />
           <div class="actions">
             <button class="gold" id="submitTransferBtn">Save transfer</button>
           </div>
@@ -284,39 +227,36 @@
 
       <section class="panel" id="panel-manage">
         <div class="card">
-          <h2>Prototype status</h2>
+          <h2>Dashboard</h2>
           <div class="preview-grid">
             <div class="stat">
-              <div class="subtle">Blocks</div>
+              <div class="subtle">Total Blocks</div>
               <div class="num" id="blockCountStat">0</div>
             </div>
             <div class="stat">
-              <div class="subtle">Daily logs</div>
+              <div class="subtle">Total Logs</div>
               <div class="num" id="logCountStat">0</div>
             </div>
             <div class="stat">
-              <div class="subtle">Market transfers</div>
+              <div class="subtle">Transfers</div>
               <div class="num" id="transferCountStat">0</div>
             </div>
           </div>
         </div>
 
         <div class="card">
-          <h2>Create block</h2>
+          <h2>Create new block</h2>
           <div class="row two">
             <div>
-              <label>Block name</label>
-              <input type="text" id="blockName" placeholder="Block A - Tomato Plot" />
+              <label>Block Name</label>
+              <input type="text" id="blockName" placeholder="e.g. Cherry Orchard" />
             </div>
             <div>
               <label>Type</label>
               <select id="blockType">
                 <option value="0">Vegetable</option>
-                <option value="1">Banana</option>
-                <option value="2">Pig</option>
-                <option value="3">Goose</option>
-                <option value="4">Chicken</option>
-                <option value="5">Other</option>
+                <option value="1">Fruit</option>
+                <option value="2">Other</option>
               </select>
             </div>
           </div>
@@ -325,32 +265,15 @@
           </div>
           <div id="blockMsg" class="message"></div>
         </div>
-
-        <div class="card">
-          <h2>Register an external worker</h2>
-          <div class="subtle">Optional. Use this only if you want to add a real address later.</div>
-          <label>Wallet address</label>
-          <input type="text" id="workerAddr" class="mono" placeholder="0x..." />
-          <div class="actions">
-            <button class="secondary" id="registerWorkerBtn">Register worker</button>
-          </div>
-          <div id="workerMsg" class="message"></div>
-        </div>
-
-        <div class="card">
-          <h2>Demo workers</h2>
-          <div class="worker-list" id="workerList"></div>
-        </div>
       </section>
 
       <section class="panel" id="panel-trace">
         <div class="card">
           <div class="toolbar">
             <div>
-              <h2>Trace by block ID</h2>
-              <div class="subtle">See the full chain from daily quality checks to market transfer.</div>
+              <h2>Traceability Log</h2>
+              <div class="subtle">View the complete supply chain history for a block.</div>
             </div>
-            <button class="secondary" id="traceBtn">Refresh trace</button>
           </div>
           <div class="row two">
             <div>
@@ -362,10 +285,13 @@
               <select id="traceBlockSelect"></select>
             </div>
           </div>
+          <div class="actions">
+            <button class="secondary" id="traceBtn">Refresh trace</button>
+          </div>
         </div>
 
         <div class="card" id="traceResult">
-          <div class="empty">Pick a block to see its full history.</div>
+          <div class="empty">Select a block to view its history.</div>
         </div>
       </section>
     </main>
@@ -373,29 +299,24 @@
 </div>
 
 <script>
-const BLOCK_TYPES = ["Vegetable", "Banana", "Pig", "Goose", "Chicken", "Other"];
+const BLOCK_TYPES = ["Vegetable", "Fruit", "Other"];
 let appState = {
   farmName: "FarmTrace",
   contractAddress: "",
-  adminAddress: "",
-  workers: [],
   blocks: [],
   counts: { blocks: 0, logs: 0, transfers: 0 }
 };
 
+let provider, signer, contract, contractABI;
+
 const els = {
   farmName: document.getElementById("farmName"),
   contractAddress: document.getElementById("contractAddress"),
-  adminAddress: document.getElementById("adminAddress"),
-  activeWorkerLabel: document.getElementById("activeWorkerLabel"),
+  connectWalletBtn: document.getElementById("connectWalletBtn"),
   fieldMap: document.getElementById("fieldMap"),
-  workerList: document.getElementById("workerList"),
   blockCountStat: document.getElementById("blockCountStat"),
   logCountStat: document.getElementById("logCountStat"),
   transferCountStat: document.getElementById("transferCountStat"),
-  logWorkerSelect: document.getElementById("logWorkerSelect"),
-  harvestWorkerSelect: document.getElementById("harvestWorkerSelect"),
-  transferWorkerSelect: document.getElementById("transferWorkerSelect"),
   logBlockSelect: document.getElementById("logBlockSelect"),
   harvestBlockSelect: document.getElementById("harvestBlockSelect"),
   transferBlockSelect: document.getElementById("transferBlockSelect"),
@@ -407,19 +328,13 @@ function setMessage(id, kind, text) {
   const el = document.getElementById(id);
   el.className = `message ${kind}`;
   el.textContent = text;
+  setTimeout(() => { el.style.display = 'none'; }, 5000);
 }
 
-async function fetchJson(url, options) {
-  const response = await fetch(url, options);
-  const contentType = response.headers.get("content-type") || "";
-  const payload = contentType.includes("application/json")
-    ? await response.json()
-    : await response.text();
-  if (!response.ok) {
-    const message = typeof payload === "string" ? payload : payload.error || "Request failed";
-    throw new Error(message);
-  }
-  return payload;
+async function fetchJson(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error("Request failed");
+  return response.json();
 }
 
 function populateSelect(select, items, formatItem) {
@@ -432,32 +347,10 @@ function populateSelect(select, items, formatItem) {
   }
 }
 
-function renderWorkers() {
-  const workerItems = appState.workers.map((worker) => ({
-    value: worker.key,
-    label: `${worker.label} - ${worker.address.slice(0, 10)}...${worker.address.slice(-6)}`,
-    address: worker.address,
-  }));
-  populateSelect(els.logWorkerSelect, workerItems, (item) => item.label);
-  populateSelect(els.harvestWorkerSelect, workerItems, (item) => item.label);
-  populateSelect(els.transferWorkerSelect, workerItems, (item) => item.label);
-
-  els.workerList.innerHTML = "";
-  for (const worker of appState.workers) {
-    const div = document.createElement("div");
-    div.className = "worker-item";
-    div.innerHTML = `
-      <strong>${worker.label}</strong>
-      <div class="subtle">${worker.address}</div>
-    `;
-    els.workerList.appendChild(div);
-  }
-}
-
 function renderBlocks() {
   const blockItems = appState.blocks.map((block) => ({
     value: String(block.id),
-    label: `#${block.id} ${block.name}`,
+    label: `#${block.id} - ${block.name}`,
     block,
   }));
   populateSelect(els.logBlockSelect, blockItems, (item) => item.label);
@@ -472,7 +365,7 @@ function renderBlocks() {
     tile.innerHTML = `
       <div class="id">BLOCK #${block.id}</div>
       <div class="name">${block.name}</div>
-      <div class="status">${BLOCK_TYPES[Number(block.blockType)]} - ${block.active ? "active" : "retired"}</div>
+      <div class="status">${BLOCK_TYPES[Number(block.blockType)]}</div>
     `;
     tile.addEventListener("click", async () => {
       document.getElementById("traceBlockId").value = block.id;
@@ -485,10 +378,7 @@ function renderBlocks() {
 
 function syncHeader() {
   els.farmName.textContent = appState.farmName;
-  els.contractAddress.textContent = appState.contractAddress;
-  els.adminAddress.textContent = appState.adminAddress;
-  els.activeWorkerLabel.textContent = appState.workers[0] ? appState.workers[0].label : "n/a";
-  document.title = `${appState.farmName} - Prototype`;
+  els.contractAddress.textContent = appState.contractAddress.slice(0, 10) + "...";
   els.blockCountStat.textContent = String(appState.counts.blocks);
   els.logCountStat.textContent = String(appState.counts.logs);
   els.transferCountStat.textContent = String(appState.counts.transfers);
@@ -504,15 +394,19 @@ document.querySelectorAll(".tab").forEach((btn) => {
 });
 
 function scoreColor(score) {
-  if (score >= 4) return "#4f7942";
-  if (score === 3) return "#a87935";
-  return "#a54b3f";
+  if (score >= 4) return "var(--green)";
+  if (score === 3) return "var(--gold)";
+  return "var(--red)";
+}
+
+function formatWallet(address) {
+  return address ? address.slice(0,6) + "..." + address.slice(-4) : "Unknown";
 }
 
 function renderTrace(data) {
   const block = data.block;
   if (!block) {
-    els.traceResult.innerHTML = `<div class="empty">That block does not exist.</div>`;
+    els.traceResult.innerHTML = `<div class="empty">Block not found.</div>`;
     return;
   }
 
@@ -520,28 +414,31 @@ function renderTrace(data) {
     {
       type: "Created",
       when: Number(block.createdAt) * 1000,
-      what: `${block.name} created as ${BLOCK_TYPES[Number(block.blockType)]}`,
-      meta: `block #${block.id}`,
+      what: `${block.name} planted (${BLOCK_TYPES[Number(block.blockType)]})`,
+      txHash: block.txHash,
     },
     ...data.logs.map((log) => ({
-      type: "Daily log",
+      type: "Field Log",
       when: Number(log.timestamp) * 1000,
-      what: `${log.note || "(no note)"}`,
-      meta: `quality ${log.qualityScore}/5 - worker ${log.worker.slice(0, 6)}...${log.worker.slice(-4)}`,
-      badge: `${log.qualityScore}/5`,
+      what: `${log.note || "(No note provided)"}`,
+      meta: `Worker: ${formatWallet(log.worker)}`,
+      badge: `Score: ${log.qualityScore}/5`,
       badgeColor: scoreColor(Number(log.qualityScore)),
+      txHash: log.txHash,
     })),
     ...data.harvests.map((harvest) => ({
       type: "Harvest",
       when: Number(harvest.timestamp) * 1000,
-      what: `${harvest.quantity} ${harvest.unit} - grade ${harvest.qualityGrade}`,
-      meta: `worker ${harvest.worker.slice(0, 6)}...${harvest.worker.slice(-4)}`,
+      what: `Harvested ${harvest.quantity} ${harvest.unit}`,
+      meta: `Grade: ${harvest.qualityGrade} | Worker: ${formatWallet(harvest.worker)}`,
+      txHash: harvest.txHash,
     })),
     ...data.transfers.map((transfer) => ({
-      type: "Market transfer",
+      type: "Market Transfer",
       when: Number(transfer.timestamp) * 1000,
-      what: `${transfer.quantity} ${transfer.unit} sent to ${transfer.destination}`,
-      meta: `${transfer.note || "transfer recorded"} - worker ${transfer.worker.slice(0, 6)}...${transfer.worker.slice(-4)}`,
+      what: `Sent ${transfer.quantity} ${transfer.unit} to ${transfer.destination}`,
+      meta: `Note: ${transfer.note || "-"} | Worker: ${formatWallet(transfer.worker)}`,
+      txHash: transfer.txHash,
     })),
   ].sort((a, b) => a.when - b.when);
 
@@ -549,21 +446,26 @@ function renderTrace(data) {
     <div class="block-head">
       <div>
         <h2>${block.name}</h2>
-        <div class="subtle">${BLOCK_TYPES[Number(block.blockType)]} - ${block.active ? "active" : "retired"} - created ${new Date(Number(block.createdAt) * 1000).toLocaleString()}</div>
+        <div class="subtle">${BLOCK_TYPES[Number(block.blockType)]} • Created ${new Date(Number(block.createdAt) * 1000).toLocaleDateString()}</div>
       </div>
-      <div class="block-id">BLOCK #${block.id}</div>
+      <div class="block-id">ID: ${block.id}</div>
     </div>
     <div class="timeline">
   `;
 
   if (!events.length) {
-    html += `<div class="empty">No history for this block yet.</div>`;
+    html += `<div class="empty">No activity recorded yet.</div>`;
   } else {
     for (const event of events) {
       html += `
         <div class="event">
-          <div class="when">${event.type} - ${new Date(event.when).toLocaleString()} <span class="badge">${event.meta}</span></div>
-          <div class="what">${event.what}${event.badge ? `<span class="badge" style="background:${event.badgeColor}">${event.badge}</span>` : ""}</div>
+          <div class="when">${event.type} • ${new Date(event.when).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'})}</div>
+          <div class="what">
+            ${event.what}
+            ${event.badge ? `<span class="badge" style="background:${event.badgeColor};color:#fff;border:none;">${event.badge}</span>` : ""}
+          </div>
+          ${event.meta ? `<div class="subtle" style="margin:4px 0 0 0;">${event.meta}</div>` : ""}
+          ${event.txHash ? `<div class="subtle" style="margin:4px 0 0 0; font-family: monospace; font-size: 11px;">TX: ${event.txHash}</div>` : ""}
         </div>
       `;
     }
@@ -572,25 +474,49 @@ function renderTrace(data) {
   els.traceResult.innerHTML = html;
 }
 
+async function connectWallet() {
+  if (window.ethereum) {
+    try {
+      provider = new ethers.BrowserProvider(window.ethereum);
+      await provider.send("eth_requestAccounts", []);
+      signer = await provider.getSigner();
+      const address = await signer.getAddress();
+      els.connectWalletBtn.textContent = address.slice(0,6) + "..." + address.slice(-4);
+      els.connectWalletBtn.classList.remove("blue");
+      els.connectWalletBtn.classList.add("secondary");
+      
+      if (appState.contractAddress && contractABI) {
+        contract = new ethers.Contract(appState.contractAddress, contractABI, signer);
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Failed to connect wallet.");
+    }
+  } else {
+    alert("Please install MetaMask!");
+  }
+}
+
+els.connectWalletBtn.addEventListener("click", connectWallet);
+
 async function loadBootstrap() {
-  const data = await fetchJson("/api/bootstrap");
-  appState = data;
-  renderWorkers();
+  appState = await fetchJson("/api/bootstrap");
+  try {
+    contractABI = await fetchJson("/api/abi");
+  } catch(e) { console.error("ABI not loaded", e); }
+  
+  if (appState.contractAddress && signer && contractABI) {
+    contract = new ethers.Contract(appState.contractAddress, contractABI, signer);
+  }
+
   renderBlocks();
   syncHeader();
   document.getElementById("traceBlockId").value = appState.blocks[0] ? appState.blocks[0].id : "";
   els.traceBlockSelect.value = appState.blocks[0] ? String(appState.blocks[0].id) : "";
-  els.logWorkerSelect.value = appState.workers[0] ? appState.workers[0].key : "";
-  els.harvestWorkerSelect.value = appState.workers[0] ? appState.workers[0].key : "";
-  els.transferWorkerSelect.value = appState.workers[0] ? appState.workers[0].key : "";
 }
 
 async function refreshAll() {
-  const data = await fetchJson("/api/bootstrap");
-  appState = data;
-  renderWorkers();
-  renderBlocks();
-  syncHeader();
+  await loadBootstrap();
   await loadTrace();
 }
 
@@ -603,121 +529,98 @@ async function loadTrace() {
   renderTrace(data);
 }
 
-document.getElementById("traceBlockSelect").addEventListener("change", (event) => {
-  document.getElementById("traceBlockId").value = event.target.value;
+document.getElementById("traceBlockSelect").addEventListener("change", (e) => {
+  document.getElementById("traceBlockId").value = e.target.value;
 });
 
 document.getElementById("refreshBtn").addEventListener("click", refreshAll);
 document.getElementById("traceBtn").addEventListener("click", loadTrace);
-document.getElementById("traceBlockId").addEventListener("change", () => {
-  els.traceBlockSelect.value = document.getElementById("traceBlockId").value;
-});
+
+// Contract Interactions
+
+async function requireContract() {
+  if (!contract) {
+    await connectWallet();
+    if (!contract) throw new Error("Wallet not connected or contract not loaded.");
+  }
+}
 
 document.getElementById("submitLogBtn").addEventListener("click", async () => {
   try {
-    const payload = {
-      workerRole: document.getElementById("logWorkerSelect").value,
-      blockId: Number(document.getElementById("logBlockSelect").value),
-      qualityScore: Number(document.getElementById("logScore").value),
-      note: document.getElementById("logNote").value.trim(),
-    };
-    await fetchJson("/api/add-daily-log", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    setMessage("logMsg", "ok", "Log saved on-chain.");
+    await requireContract();
+    const blockId = Number(document.getElementById("logBlockSelect").value);
+    const score = Number(document.getElementById("logScore").value);
+    const note = document.getElementById("logNote").value.trim();
+    
+    const tx = await contract.addDailyLog(blockId, score, note);
+    document.getElementById("logMsg").style.display = "block";
+    setMessage("logMsg", "ok", "Transaction submitted. Waiting for confirmation...");
+    await tx.wait();
+    setMessage("logMsg", "ok", "Log successfully saved on-chain!");
     await refreshAll();
-  } catch (error) {
-    setMessage("logMsg", "err", error.message);
+  } catch (err) {
+    setMessage("logMsg", "err", err.reason || err.message);
   }
 });
 
 document.getElementById("submitHarvestBtn").addEventListener("click", async () => {
   try {
-    const payload = {
-      workerRole: document.getElementById("harvestWorkerSelect").value,
-      blockId: Number(document.getElementById("harvestBlockSelect").value),
-      quantity: Number(document.getElementById("harvestQty").value),
-      unit: document.getElementById("harvestUnit").value.trim(),
-      qualityGrade: document.getElementById("harvestGrade").value.trim(),
-    };
-    await fetchJson("/api/record-harvest", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    setMessage("harvestMsg", "ok", "Harvest saved on-chain.");
+    await requireContract();
+    const blockId = Number(document.getElementById("harvestBlockSelect").value);
+    const qty = Number(document.getElementById("harvestQty").value);
+    const unit = document.getElementById("harvestUnit").value.trim();
+    const grade = document.getElementById("harvestGrade").value.trim();
+    
+    const tx = await contract.recordHarvest(blockId, qty, unit, grade);
+    document.getElementById("harvestMsg").style.display = "block";
+    setMessage("harvestMsg", "ok", "Transaction submitted. Waiting for confirmation...");
+    await tx.wait();
+    setMessage("harvestMsg", "ok", "Harvest successfully saved on-chain!");
     await refreshAll();
-  } catch (error) {
-    setMessage("harvestMsg", "err", error.message);
+  } catch (err) {
+    setMessage("harvestMsg", "err", err.reason || err.message);
   }
 });
 
 document.getElementById("submitTransferBtn").addEventListener("click", async () => {
   try {
-    const payload = {
-      workerRole: document.getElementById("transferWorkerSelect").value,
-      blockId: Number(document.getElementById("transferBlockSelect").value),
-      quantity: Number(document.getElementById("transferQty").value),
-      unit: document.getElementById("transferUnit").value.trim(),
-      destination: document.getElementById("transferDestination").value.trim(),
-      note: document.getElementById("transferNote").value.trim(),
-    };
-    await fetchJson("/api/record-market-transfer", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    setMessage("transferMsg", "ok", "Transfer saved on-chain.");
+    await requireContract();
+    const blockId = Number(document.getElementById("transferBlockSelect").value);
+    const qty = Number(document.getElementById("transferQty").value);
+    const unit = document.getElementById("transferUnit").value.trim();
+    const dest = document.getElementById("transferDestination").value.trim();
+    const note = document.getElementById("transferNote").value.trim();
+    
+    const tx = await contract.recordMarketTransfer(blockId, qty, unit, dest, note);
+    document.getElementById("transferMsg").style.display = "block";
+    setMessage("transferMsg", "ok", "Transaction submitted. Waiting for confirmation...");
+    await tx.wait();
+    setMessage("transferMsg", "ok", "Transfer successfully saved on-chain!");
     await refreshAll();
-  } catch (error) {
-    setMessage("transferMsg", "err", error.message);
+  } catch (err) {
+    setMessage("transferMsg", "err", err.reason || err.message);
   }
 });
 
 document.getElementById("createBlockBtn").addEventListener("click", async () => {
   try {
-    const payload = {
-      name: document.getElementById("blockName").value.trim(),
-      blockType: Number(document.getElementById("blockType").value),
-    };
-    await fetchJson("/api/create-block", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    setMessage("blockMsg", "ok", "Block created.");
+    await requireContract();
+    const name = document.getElementById("blockName").value.trim();
+    const type = Number(document.getElementById("blockType").value);
+    
+    const tx = await contract.createBlock(name, type);
+    document.getElementById("blockMsg").style.display = "block";
+    setMessage("blockMsg", "ok", "Transaction submitted. Waiting for confirmation...");
+    await tx.wait();
+    setMessage("blockMsg", "ok", "Block created successfully!");
     document.getElementById("blockName").value = "";
     await refreshAll();
-  } catch (error) {
-    setMessage("blockMsg", "err", error.message);
+  } catch (err) {
+    setMessage("blockMsg", "err", err.reason || err.message);
   }
 });
 
-document.getElementById("registerWorkerBtn").addEventListener("click", async () => {
-  try {
-    const payload = {
-      address: document.getElementById("workerAddr").value.trim(),
-    };
-    await fetchJson("/api/register-worker", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    setMessage("workerMsg", "ok", "Worker registered.");
-    document.getElementById("workerAddr").value = "";
-    await refreshAll();
-  } catch (error) {
-    setMessage("workerMsg", "err", error.message);
-  }
-});
-
-loadBootstrap()
-  .then(loadTrace)
-  .catch((error) => {
-    els.traceResult.innerHTML = `<div class="empty">${error.message}</div>`;
-  });
+loadBootstrap().then(loadTrace);
 </script>
 </body>
 </html>
