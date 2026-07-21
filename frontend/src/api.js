@@ -9,7 +9,12 @@ function getHeaders() {
 
 export async function fetchJson(endpoint) {
   const res = await fetch(`${API_BASE}${endpoint}`, { headers: getHeaders() });
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) {
+    const body = await res.text();
+    let msg = body;
+    try { msg = JSON.parse(body).error || body; } catch {}
+    throw new Error(msg);
+  }
   return res.json();
 }
 
@@ -17,9 +22,14 @@ export async function postJson(endpoint, data) {
   const res = await fetch(`${API_BASE}${endpoint}`, {
     method: 'POST',
     headers: getHeaders(),
-    body: JSON.stringify(data)
+    body: JSON.stringify(data),
   });
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) {
+    const body = await res.text();
+    let msg = body;
+    try { msg = JSON.parse(body).error || body; } catch {}
+    throw new Error(msg);
+  }
   return res.json();
 }
 
@@ -30,15 +40,13 @@ export async function login(username, password) {
 export async function uploadPhoto(file) {
   const formData = new FormData();
   formData.append('photo', file);
-  
   const headers = {};
   const token = localStorage.getItem('token');
   if (token) headers['Authorization'] = `Bearer ${token}`;
-  
   const res = await fetch(`${API_BASE}/upload`, {
     method: 'POST',
-    headers: headers, // Don't set Content-Type for FormData
-    body: formData
+    headers,
+    body: formData,
   });
   if (!res.ok) throw new Error(await res.text());
   return res.json();
@@ -50,6 +58,10 @@ export async function getBootstrap() {
 
 export async function getAbi() {
   return fetchJson('/abi');
+}
+
+export async function getChainInfo() {
+  return fetchJson('/chain-info');
 }
 
 export async function getTrace(lotId) {

@@ -1,45 +1,102 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>TrokTrok - ត្រុកៗ</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./src/styles/global.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TrokTrok — ត្រុកៗ | Farm Blockchain Traceability</title>
+  <meta name="description" content="TrokTrok is a blockchain-powered farm management and supply chain traceability system for transparent, tamper-proof agricultural records." />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./src/styles/global.css">
 </head>
 <body>
 
 <!-- LOGIN CONTAINER -->
-<div id="loginContainer" style="display: none; height: 100vh; align-items: center; justify-content: center; background: var(--bg-body);">
-  <!-- Login view will be injected here -->
+<div id="loginContainer" style="display: none;">
+  <!-- Login view injected by main.js -->
 </div>
 
 <!-- APP CONTAINER -->
 <div id="appContainer" class="page" style="display: none;">
+
+  <!-- TOPBAR -->
   <div class="topbar">
     <div class="brand">
-      <h1 id="farmName">TrokTrok - ត្រុកៗ</h1>
+      <span style="font-size:28px;">🌿</span>
+      <h1 id="farmName">TrokTrok</h1>
     </div>
     <div class="meta">
-      <div class="pill">Role: <strong id="userRole" class="mono">none</strong></div>
-      <button class="blue" id="logoutBtn" style="display:none;">Logout <span class="khmer">ចាកចេញ</span></button>
-      <button class="secondary" id="refreshBtn" style="display:none;">Refresh <span class="khmer">ធ្វើបច្ចុប្បន្នភាព</span></button>
+      <!-- Role pill -->
+      <div class="pill">Role: <strong id="userRole" class="mono">—</strong></div>
+
+      <!-- Network badge (hidden until wallet connected) -->
+      <div class="network-badge ok" id="networkBadge" style="display:none;">
+        <span>⬤</span>
+        <span id="networkName">Hardhat</span>
+      </div>
+
+      <!-- Wallet address badge (hidden until connected) -->
+      <div class="wallet-badge" id="walletBadge" style="display:none;">
+        <span class="dot"></span>
+        <span id="walletAddress">—</span>
+      </div>
+
+      <!-- Connect Wallet button (shown when not connected) -->
+      <button class="wallet-btn" id="connectWalletBtn" style="display:none;">
+        <span class="mm-icon">🦊</span>
+        Connect Wallet
+      </button>
+
+      <!-- Action buttons (shown after login) -->
+      <button class="secondary" id="refreshBtn" style="display:none;">🔄 Refresh</button>
+      <button class="secondary" id="logoutBtn" style="display:none;">Logout <span class="khmer">ចាកចេញ</span></button>
     </div>
   </div>
 
+  <!-- MAIN LAYOUT -->
   <div class="layout">
     <aside class="sidebar">
-      <button class="tab active" data-tab="home">Home <span class="khmer" style="display:block;font-size:12px;font-weight:400;margin-top:2px;">ទំព័រដើម</span></button>
-      <button class="tab" data-tab="log">Daily Log <span class="khmer" style="display:block;font-size:12px;font-weight:400;margin-top:2px;">កំណត់ត្រាប្រចាំថ្ងៃ</span></button>
-      <button class="tab" data-tab="manage">Manage Farm <span class="khmer" style="display:block;font-size:12px;font-weight:400;margin-top:2px;">គ្រប់គ្រងកសិដ្ឋាន</span></button>
-      <button class="tab" data-tab="trace">Trace Origin <span class="khmer" style="display:block;font-size:12px;font-weight:400;margin-top:2px;">ស្វែងរកប្រភព</span></button>
-      <button class="tab" data-tab="settings">Settings <span class="khmer" style="display:block;font-size:12px;font-weight:400;margin-top:2px;">ការកំណត់</span></button>
+      <button class="tab active" data-tab="home">
+        <span class="tab-icon">🏡</span>
+        <span class="tab-label">
+          Home
+          <span class="khmer">ទំព័រដើម</span>
+        </span>
+      </button>
+      <button class="tab" data-tab="log">
+        <span class="tab-icon">📋</span>
+        <span class="tab-label">
+          Daily Log
+          <span class="khmer">កំណត់ត្រាប្រចាំថ្ងៃ</span>
+        </span>
+      </button>
+      <button class="tab" data-tab="manage">
+        <span class="tab-icon">⚙️</span>
+        <span class="tab-label">
+          Manage Farm
+          <span class="khmer">គ្រប់គ្រងកសិដ្ឋាន</span>
+        </span>
+      </button>
+      <button class="tab" data-tab="trace">
+        <span class="tab-icon">🔍</span>
+        <span class="tab-label">
+          Trace Origin
+          <span class="khmer">ស្វែងរកប្រភព</span>
+        </span>
+      </button>
+      <button class="tab" data-tab="settings">
+        <span class="tab-icon">🔧</span>
+        <span class="tab-label">
+          Settings
+          <span class="khmer">ការកំណត់</span>
+        </span>
+      </button>
     </aside>
 
     <main class="content" id="appContent">
-      <!-- Views will be injected here by main.js -->
+      <!-- Views injected by main.js -->
     </main>
   </div>
+
 </div>
 
 <script type="module" src="/src/main.js"></script>

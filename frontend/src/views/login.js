@@ -1,30 +1,55 @@
 export const loginView = `
-<div style="width: 100%; display: flex; justify-content: center; align-items: center; min-height: 100vh;">
-  <div class="card" style="width: 100%; max-width:400px; text-align:center;">
-    <div style="margin-bottom: 30px;">
-      <h2 style="font-size: 28px; margin: 0; color: var(--color-primary);">TrokTrok</h2>
-      <div class="khmer" style="font-size: 18px; color: var(--color-primary); margin-top: 5px;">ត្រុកៗ</div>
-    </div>
-    
-    <div class="subtle" style="margin-bottom:24px;">
-      <span class="english">Please log in to access the farm management system.</span>
-      <span class="khmer">សូមចូលគណនីរបស់អ្នក ដើម្បីប្រើប្រាស់ប្រព័ន្ធគ្រប់គ្រងកសិដ្ឋាន។</span>
-    </div>
-    
-    <div style="text-align:left;">
-      <label>Username <span class="khmer">ឈ្មោះអ្នកប្រើប្រាស់</span></label>
-      <input type="text" id="loginUsername" placeholder="e.g. manager" />
-      
-      <label>Password <span class="khmer">ពាក្យសម្ងាត់</span></label>
-      <input type="password" id="loginPassword" placeholder="e.g. password123" />
+<div class="login-wrapper">
+  <div class="login-card">
+
+    <!-- Header -->
+    <div class="login-header">
+      <span class="login-icon">🌿</span>
+      <h2>TrokTrok — ត្រុកៗ</h2>
+      <div class="login-subtitle english">Blockchain Farm Traceability System</div>
+      <div class="login-subtitle khmer" style="margin-top:4px;">ប្រព័ន្ធតាមដានកសិដ្ឋានតាមបច្ចេកវិទ្យាប្លុកឆេន</div>
     </div>
 
-    <div class="actions" style="justify-content:center; margin-top:24px;">
-      <button id="loginBtn" style="width:100%; font-size: 16px;">
-        Login <span class="khmer" style="margin-left: 8px;">ចូលគណនី</span>
+    <!-- Body -->
+    <div class="login-body">
+
+      <!-- Credential Login -->
+      <div style="text-align:left;">
+        <label>
+          Username <span class="khmer">ឈ្មោះអ្នកប្រើប្រាស់</span>
+        </label>
+        <input type="text" id="loginUsername" placeholder="e.g. manager" autocomplete="username" />
+
+        <label>
+          Password <span class="khmer">ពាក្យសម្ងាត់</span>
+        </label>
+        <input type="password" id="loginPassword" placeholder="e.g. password123" autocomplete="current-password" />
+      </div>
+
+      <div class="actions" style="justify-content:stretch; margin-top:20px;">
+        <button id="loginBtn" style="width:100%; font-size:15px; padding:13px;">
+          Login <span class="khmer" style="margin-left:8px;">ចូលគណនី</span>
+        </button>
+      </div>
+
+      <!-- Divider -->
+      <div class="divider">OR</div>
+
+      <!-- MetaMask Login -->
+      <button class="wallet-btn" id="loginWithMetaMaskBtn" style="width:100%; font-size:15px; padding:13px; justify-content:center;">
+        <span class="mm-icon">🦊</span>
+        Connect with MetaMask
+        <span class="khmer" style="margin-left:6px; font-weight:400; font-size:12px;">ភ្ជាប់​គ្រូបង្ហាត់​</span>
       </button>
+
+      <div id="loginMsg" class="message" style="margin-top:16px;"></div>
+
+      <!-- Hint -->
+      <div style="margin-top:20px; text-align:center; font-size:12px; color:var(--muted); line-height:1.6;">
+        <span class="english">Default: <strong>manager</strong> / <strong>password123</strong></span>
+        <span class="khmer" style="display:block; margin-top:4px;">លេខសម្ងាត់លំនាំដើម: manager / password123</span>
+      </div>
     </div>
-    <div id="loginMsg" class="message"></div>
   </div>
 </div>
 `;

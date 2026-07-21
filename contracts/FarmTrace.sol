@@ -32,20 +32,36 @@ contract FarmTrace {
         uint256 createdAt;
     }
 
+    struct Lot_ {
+        uint256 id;
+        uint256 blockId;
+        string name;         // e.g. "Lot A01"
+        bool active;
+        uint256 createdAt;
+    }
+
     // A daily walk-around note: quality, condition, free-text remarks.
     struct DailyLog {
         uint256 id;
         uint256 blockId;
+        uint256 lotId;
         address worker;
         uint256 timestamp;
-        uint8   qualityScore; // 1-5 simple rating a worker can give at a glance
-        string  note;         // free text, e.g. "yellowing leaves, watered extra"
+        string dateStr;
+        string weather;
+        string cropType;
+        string activities;
+        string inputsUsed;
+        string observations;
+        uint8  qualityScore;
+        string note;
+        string photoHash;
     }
-
     // A harvest (crops) or collection (eggs, etc.) / output event.
     struct HarvestRecord {
         uint256 id;
         uint256 blockId;
+        uint256 lotId;
         address worker;
         uint256 timestamp;
         uint256 quantity;     // e.g. kg of tomatoes, bunches of bananas
@@ -56,6 +72,7 @@ contract FarmTrace {
     struct MarketTransferRecord {
         uint256 id;
         uint256 blockId;
+        uint256 lotId;
         address worker;
         uint256 timestamp;
         uint256 quantity;
@@ -64,17 +81,20 @@ contract FarmTrace {
         string  note;
     }
 
+    uint256 public lotCount;
     mapping(uint256 => Block_) public blocks;
+    mapping(uint256 => Lot_) public lots;
+    mapping(uint256 => uint256[]) public blockToLotIds;
     mapping(address => bool) public registeredWorkers;
 
     mapping(uint256 => DailyLog) public dailyLogs;          // logId => log
-    mapping(uint256 => uint256[]) public blockToLogIds;      // blockId => [logId,...]
+    mapping(uint256 => uint256[]) public lotToLogIds;      // lotId => [logId,...]
 
     mapping(uint256 => HarvestRecord) public harvestRecords; // harvestId => record
-    mapping(uint256 => uint256[]) public blockToHarvestIds;  // blockId => [harvestId,...]
+    mapping(uint256 => uint256[]) public lotToHarvestIds;  // lotId => [harvestId,...]
 
     mapping(uint256 => MarketTransferRecord) public marketTransfers; // transferId => record
-    mapping(uint256 => uint256[]) public blockToTransferIds;          // blockId => [transferId,...]
+    mapping(uint256 => uint256[]) public lotToTransferIds;          // lotId => [transferId,...]
 
     // ---------------------------------------------------------------------
     // EVENTS
@@ -84,9 +104,11 @@ contract FarmTrace {
     event WorkerRemoved(address indexed worker);
     event BlockCreated(uint256 indexed blockId, string name, BlockType blockType);
     event BlockRetired(uint256 indexed blockId);
-    event DailyLogAdded(uint256 indexed logId, uint256 indexed blockId, address indexed worker, uint8 qualityScore);
-    event HarvestRecorded(uint256 indexed harvestId, uint256 indexed blockId, address indexed worker, uint256 quantity, string unit);
-    event MarketTransferRecorded(uint256 indexed transferId, uint256 indexed blockId, address indexed worker, uint256 quantity, string unit, string destination);
+    event LotCreated(uint256 indexed blockId, uint256 indexed lotId, string name);
+    event LotRetired(uint256 indexed lotId);
+    event DailyLogAdded(uint256 indexed logId, uint256 indexed blockId, uint256 indexed lotId, address worker, uint8 qualityScore, string weather, string activities, string photoHash);
+    event HarvestRecorded(uint256 indexed harvestId, uint256 indexed blockId, uint256 indexed lotId, address worker, uint256 quantity, string unit);
+    event MarketTransferRecorded(uint256 indexed transferId, uint256 indexed blockId, uint256 indexed lotId, address worker, uint256 quantity, string unit, string destination);
     event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
 
     // ---------------------------------------------------------------------
@@ -94,22 +116,32 @@ contract FarmTrace {
     // ---------------------------------------------------------------------
 
     modifier onlyOwner() {
-        require(msg.sender == owner, "FarmTrace: not the farm admin");
+        require(msg.sender == owner, "TrokTrok: not the farm admin");
         _;
     }
 
     modifier onlyWorker() {
-        require(registeredWorkers[msg.sender] || msg.sender == owner, "FarmTrace: not a registered worker");
+        require(registeredWorkers[msg.sender] || msg.sender == owner, "TrokTrok: not a registered worker");
         _;
     }
 
     modifier blockExists(uint256 _blockId) {
-        require(_blockId > 0 && _blockId <= blockCount, "FarmTrace: block does not exist");
+        require(_blockId > 0 && _blockId <= blockCount, "TrokTrok: block does not exist");
         _;
     }
 
     modifier blockIsActive(uint256 _blockId) {
-        require(blocks[_blockId].active, "FarmTrace: block is retired");
+        require(blocks[_blockId].active, "TrokTrok: block is retired");
+        _;
+    }
+
+    modifier lotExists(uint256 _lotId) {
+        require(_lotId > 0 && _lotId <= lotCount, "TrokTrok: lot does not exist");
+        _;
+    }
+
+    modifier lotIsActive(uint256 _lotId) {
+        require(lots[_lotId].active, "TrokTrok: lot is retired");
         _;
     }
 
@@ -161,8 +193,31 @@ contract FarmTrace {
         emit BlockRetired(_blockId);
     }
 
+    function createLot(uint256 _blockId, string memory _name) external onlyOwner blockExists(_blockId) returns (uint256) {
+        require(bytes(_name).length > 0, "TrokTrok: name required");
+        lotCount += 1;
+        uint256 newId = lotCount;
+
+        lots[newId] = Lot_({
+            id: newId,
+            blockId: _blockId,
+            name: _name,
+            active: true,
+            createdAt: block.timestamp
+        });
+
+        blockToLotIds[_blockId].push(newId);
+        emit LotCreated(_blockId, newId, _name);
+        return newId;
+    }
+
+    function retireLot(uint256 _lotId) external onlyOwner lotExists(_lotId) {
+        lots[_lotId].active = false;
+        emit LotRetired(_lotId);
+    }
+
     function transferOwnership(address _newOwner) external onlyOwner {
-        require(_newOwner != address(0), "FarmTrace: zero address");
+        require(_newOwner != address(0), "TrokTrok: zero address");
         emit OwnershipTransferred(owner, _newOwner);
         owner = _newOwner;
     }
@@ -171,30 +226,48 @@ contract FarmTrace {
     // CORE: WORKER DAILY LOGS  (replaces the paper notebook walk-around)
     // ---------------------------------------------------------------------
 
-    /// @notice Worker logs today's observation for a block.
-    /// @param _qualityScore Simple 1-5 rating (1 = poor, 5 = excellent).
-    function addDailyLog(
-        uint256 _blockId,
-        uint8 _qualityScore,
-        string memory _note
-    ) external onlyWorker blockExists(_blockId) blockIsActive(_blockId) returns (uint256) {
-        require(_qualityScore >= 1 && _qualityScore <= 5, "FarmTrace: qualityScore must be 1-5");
+    struct DailyLogInput {
+        uint256 blockId;
+        uint256 lotId;
+        string dateStr;
+        string weather;
+        string cropType;
+        string activities;
+        string inputsUsed;
+        string observations;
+        uint8 qualityScore;
+        string note;
+        string photoHash;
+    }
+
+    /// @notice Worker logs today's observation for a lot.
+    function addDailyLog(DailyLogInput memory input) external onlyWorker blockExists(input.blockId) blockIsActive(input.blockId) lotExists(input.lotId) lotIsActive(input.lotId) returns (uint256) {
+        require(input.qualityScore >= 1 && input.qualityScore <= 5, "TrokTrok: qualityScore must be 1-5");
+        require(lots[input.lotId].blockId == input.blockId, "TrokTrok: lot does not belong to block");
 
         logCount += 1;
         uint256 newId = logCount;
 
         dailyLogs[newId] = DailyLog({
             id: newId,
-            blockId: _blockId,
+            blockId: input.blockId,
+            lotId: input.lotId,
             worker: msg.sender,
             timestamp: block.timestamp,
-            qualityScore: _qualityScore,
-            note: _note
+            dateStr: input.dateStr,
+            weather: input.weather,
+            cropType: input.cropType,
+            activities: input.activities,
+            inputsUsed: input.inputsUsed,
+            observations: input.observations,
+            qualityScore: input.qualityScore,
+            note: input.note,
+            photoHash: input.photoHash
         });
 
-        blockToLogIds[_blockId].push(newId);
+        lotToLogIds[input.lotId].push(newId);
 
-        emit DailyLogAdded(newId, _blockId, msg.sender, _qualityScore);
+        emit DailyLogAdded(newId, input.blockId, input.lotId, msg.sender, input.qualityScore, input.weather, input.activities, input.photoHash);
         return newId;
     }
 
@@ -205,11 +278,13 @@ contract FarmTrace {
     /// @notice Record a harvest (vegetables/fruits).
     function recordHarvest(
         uint256 _blockId,
+        uint256 _lotId,
         uint256 _quantity,
         string memory _unit,
         string memory _qualityGrade
-    ) external onlyWorker blockExists(_blockId) blockIsActive(_blockId) returns (uint256) {
-        require(_quantity > 0, "FarmTrace: quantity must be > 0");
+    ) external onlyWorker blockExists(_blockId) blockIsActive(_blockId) lotExists(_lotId) lotIsActive(_lotId) returns (uint256) {
+        require(_quantity > 0, "TrokTrok: quantity must be > 0");
+        require(lots[_lotId].blockId == _blockId, "TrokTrok: lot does not belong to block");
 
         harvestCount += 1;
         uint256 newId = harvestCount;
@@ -217,6 +292,7 @@ contract FarmTrace {
         harvestRecords[newId] = HarvestRecord({
             id: newId,
             blockId: _blockId,
+            lotId: _lotId,
             worker: msg.sender,
             timestamp: block.timestamp,
             quantity: _quantity,
@@ -224,22 +300,24 @@ contract FarmTrace {
             qualityGrade: _qualityGrade
         });
 
-        blockToHarvestIds[_blockId].push(newId);
+        lotToHarvestIds[_lotId].push(newId);
 
-        emit HarvestRecorded(newId, _blockId, msg.sender, _quantity, _unit);
+        emit HarvestRecorded(newId, _blockId, _lotId, msg.sender, _quantity, _unit);
         return newId;
     }
 
-    /// @notice Record the final step from farm to market for a block's output.
+    /// @notice Record the final step from farm to market for a lot's output.
     function recordMarketTransfer(
         uint256 _blockId,
+        uint256 _lotId,
         uint256 _quantity,
         string memory _unit,
         string memory _destination,
         string memory _note
-    ) external onlyWorker blockExists(_blockId) blockIsActive(_blockId) returns (uint256) {
-        require(_quantity > 0, "FarmTrace: quantity must be > 0");
-        require(bytes(_destination).length > 0, "FarmTrace: destination required");
+    ) external onlyWorker blockExists(_blockId) blockIsActive(_blockId) lotExists(_lotId) lotIsActive(_lotId) returns (uint256) {
+        require(_quantity > 0, "TrokTrok: quantity must be > 0");
+        require(bytes(_destination).length > 0, "TrokTrok: destination required");
+        require(lots[_lotId].blockId == _blockId, "TrokTrok: lot does not belong to block");
 
         transferCount += 1;
         uint256 newId = transferCount;
@@ -247,6 +325,7 @@ contract FarmTrace {
         marketTransfers[newId] = MarketTransferRecord({
             id: newId,
             blockId: _blockId,
+            lotId: _lotId,
             worker: msg.sender,
             timestamp: block.timestamp,
             quantity: _quantity,
@@ -255,9 +334,9 @@ contract FarmTrace {
             note: _note
         });
 
-        blockToTransferIds[_blockId].push(newId);
+        lotToTransferIds[_lotId].push(newId);
 
-        emit MarketTransferRecorded(newId, _blockId, msg.sender, _quantity, _unit, _destination);
+        emit MarketTransferRecorded(newId, _blockId, _lotId, msg.sender, _quantity, _unit, _destination);
         return newId;
     }
 
@@ -269,33 +348,41 @@ contract FarmTrace {
         return blocks[_blockId];
     }
 
-    /// @notice Get all daily-log IDs for a block (then fetch each with getDailyLog).
-    function getLogIdsForBlock(uint256 _blockId) external view blockExists(_blockId) returns (uint256[] memory) {
-        return blockToLogIds[_blockId];
+    function getLot(uint256 _lotId) external view lotExists(_lotId) returns (Lot_ memory) {
+        return lots[_lotId];
+    }
+
+    function getLotIdsForBlock(uint256 _blockId) external view blockExists(_blockId) returns (uint256[] memory) {
+        return blockToLotIds[_blockId];
+    }
+
+    /// @notice Get all daily-log IDs for a lot (then fetch each with getDailyLog).
+    function getLogIdsForLot(uint256 _lotId) external view lotExists(_lotId) returns (uint256[] memory) {
+        return lotToLogIds[_lotId];
     }
 
     function getDailyLog(uint256 _logId) external view returns (DailyLog memory) {
-        require(_logId > 0 && _logId <= logCount, "FarmTrace: log does not exist");
+        require(_logId > 0 && _logId <= logCount, "TrokTrok: log does not exist");
         return dailyLogs[_logId];
     }
 
-    /// @notice Get all harvest-record IDs for a block.
-    function getHarvestIdsForBlock(uint256 _blockId) external view blockExists(_blockId) returns (uint256[] memory) {
-        return blockToHarvestIds[_blockId];
+    /// @notice Get all harvest-record IDs for a lot.
+    function getHarvestIdsForLot(uint256 _lotId) external view lotExists(_lotId) returns (uint256[] memory) {
+        return lotToHarvestIds[_lotId];
     }
 
     function getHarvestRecord(uint256 _harvestId) external view returns (HarvestRecord memory) {
-        require(_harvestId > 0 && _harvestId <= harvestCount, "FarmTrace: harvest record does not exist");
+        require(_harvestId > 0 && _harvestId <= harvestCount, "TrokTrok: harvest record does not exist");
         return harvestRecords[_harvestId];
     }
 
-    /// @notice Get all market-transfer IDs for a block.
-    function getTransferIdsForBlock(uint256 _blockId) external view blockExists(_blockId) returns (uint256[] memory) {
-        return blockToTransferIds[_blockId];
+    /// @notice Get all market-transfer IDs for a lot.
+    function getTransferIdsForLot(uint256 _lotId) external view lotExists(_lotId) returns (uint256[] memory) {
+        return lotToTransferIds[_lotId];
     }
 
     function getMarketTransfer(uint256 _transferId) external view returns (MarketTransferRecord memory) {
-        require(_transferId > 0 && _transferId <= transferCount, "FarmTrace: transfer record does not exist");
+        require(_transferId > 0 && _transferId <= transferCount, "TrokTrok: transfer record does not exist");
         return marketTransfers[_transferId];
     }
 
